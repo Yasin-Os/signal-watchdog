@@ -63,6 +63,17 @@
             android:textColor="#FFC107"
             android:textSize="15sp" />
 
+        <TextView
+            android:id="@+id/tvRoot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#1E1E1E"
+            android:padding="12dp"
+            android:text="Root: checking... (tap here to check)"
+            android:textColor="#FFC107"
+            android:textSize="15sp" />
+
         <Button
             android:id="@+id/btnStartStop"
             android:layout_width="match_parent"
@@ -127,6 +138,64 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="Cycle airplane mode now (test)" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Network mode (root)"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnModeAuto"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Auto (4G/3G/2G)" />
+
+            <Button
+                android:id="@+id/btnModeLte"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="LTE only" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnMode3g"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="3G only" />
+
+            <Button
+                android:id="@+id/btnMode2g"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="2G only" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="2G/3G-only দুর্বল এলাকায় রেঞ্জ বাড়ায়, কিন্তু ডেটা স্পিড প্রায় শেষ হয়ে যায়। LTE-only-তে VoLTE দুর্বল হলে কল ড্রপ হতে পারে। মোড বদলালে এয়ারপ্লেন মোড একবার অন-অফ হবে।"
+            android:textColor="#B0B0B0"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/tvPermHint"
