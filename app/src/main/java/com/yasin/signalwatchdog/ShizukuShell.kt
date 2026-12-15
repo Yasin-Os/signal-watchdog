@@ -59,7 +59,7 @@ object AirplaneCycler {
 
     /**
      * Cycles airplane mode on (~4s) then off, forcing re-registration on the
-     * strongest tower. Uses Shizuku shell when available; otherwise posts a
+     * strongest tower. Priority: root (su) first, then Shizuku shell, then a
      * tap-to-toggle notification. Never crashes. Runs on a background thread.
      */
     fun cycle(context: Context, reason: String) {
@@ -71,25 +71,16 @@ object AirplaneCycler {
         Thread {
             try {
                 Prefs.setLastCycleAt(appContext, System.currentTimeMillis())
-                if (ShizukuShell.hasPermission()) {
-                    AppLog.add(appContext, "Cycling airplane mode ($reason) via Shizuku...")
-                    val on = ShizukuShell.run(
-                        "settings put global airplane_mode_on 1; " +
-                            "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true"
-                    )
-                    AppLog.add(appContext, "Airplane ON (exit ${on.first})")
-                    Thread.sleep(4000)
-                    val off = ShizukuShell.run(
-                        "settings put global airplane_mode_on 0; " +
-                            "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false"
-                    )
-                    AppLog.add(appContext, "Airplane OFF (exit ${off.first}) — phone re-registering")
-                } else {
-                    AppLog.add(
-                        appContext,
-                        "Shizuku not ready — posted tap-to-toggle notification instead ($reason)"
-                    )
-                    postFallbackNotification(appContext)
+                when {
+                    RootShell.isRootAvailable() -> cycleViaRoot(appContext, reason)
+                    ShizukuShell.hasPermission() -> cycleViaShizuku(appContext, reason)
+                    else -> {
+                        AppLog.add(
+                            appContext,
+                            "Root/Shizuku not ready — posted tap-to-toggle notification instead ($reason)"
+                        )
+                        postFallbackNotification(appContext)
+                    }
                 }
             } catch (e: Throwable) {
                 AppLog.add(appContext, "Cycle failed: ${e.message}")
@@ -101,6 +92,47 @@ object AirplaneCycler {
                 cycling.set(false)
             }
         }.start()
+    }
+
+    private fun cycleViaRoot(context: Context, reason: String) {
+        AppLog.add(context, "Cycling airplane mode ($reason) via root...")
+        val on = rootAirplane(enable = true)
+        AppLog.add(context, "Airplane ON via root (exit ${on.first})")
+        Thread.sleep(4000)
+        val off = rootAirplane(enable = false)
+        AppLog.add(context, "Airplane OFF via root (exit ${off.first}) — phone re-registering")
+    }
+
+    /**
+     * Toggles airplane mode via su. Prefers `cmd connectivity airplane-mode`;
+     * falls back to the settings+broadcast pair if that exits non-zero.
+     */
+    private fun rootAirplane(enable: Boolean): Pair<Int, String> {
+        val cmd = if (enable) "cmd connectivity airplane-mode enable"
+        else "cmd connectivity airplane-mode disable"
+        val result = RootShell.run(cmd)
+        if (result.first == 0) return result
+        val value = if (enable) "1" else "0"
+        val state = if (enable) "true" else "false"
+        return RootShell.run(
+            "settings put global airplane_mode_on $value; " +
+                "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state $state"
+        )
+    }
+
+    private fun cycleViaShizuku(context: Context, reason: String) {
+        AppLog.add(context, "Cycling airplane mode ($reason) via Shizuku...")
+        val on = ShizukuShell.run(
+            "settings put global airplane_mode_on 1; " +
+                "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true"
+        )
+        AppLog.add(context, "Airplane ON (exit ${on.first})")
+        Thread.sleep(4000)
+        val off = ShizukuShell.run(
+            "settings put global airplane_mode_on 0; " +
+                "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false"
+        )
+        AppLog.add(context, "Airplane OFF (exit ${off.first}) — phone re-registering")
     }
 
     private fun postFallbackNotification(context: Context) {
