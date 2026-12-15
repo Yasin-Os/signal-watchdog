@@ -24,11 +24,13 @@ class MainActivity : Activity() {
     private lateinit var telephonyManager: TelephonyManager
     private var callback: SignalCallback? = null
     private val handler = Handler(Looper.getMainLooper())
+    private val rootCheckRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private lateinit var tvDbm: TextView
     private lateinit var tvQuality: TextView
     private lateinit var tvOperator: TextView
     private lateinit var tvShizuku: TextView
+    private lateinit var tvRoot: TextView
     private lateinit var btnStartStop: Button
     private lateinit var tvThreshold: TextView
     private lateinit var seekThreshold: SeekBar
@@ -53,6 +55,7 @@ class MainActivity : Activity() {
         override fun run() {
             refreshSignalViews()
             refreshShizukuStatus()
+            refreshRootStatus()
             handler.postDelayed(this, 3_000L)
         }
     }
@@ -67,6 +70,7 @@ class MainActivity : Activity() {
         tvQuality = findViewById(R.id.tvQuality)
         tvOperator = findViewById(R.id.tvOperator)
         tvShizuku = findViewById(R.id.tvShizuku)
+        tvRoot = findViewById(R.id.tvRoot)
         btnStartStop = findViewById(R.id.btnStartStop)
         tvThreshold = findViewById(R.id.tvThreshold)
         seekThreshold = findViewById(R.id.seekThreshold)
@@ -145,6 +149,27 @@ class MainActivity : Activity() {
             }
         }
 
+        tvRoot.setOnClickListener {
+            Toast.makeText(this, "Root চেক করা হচ্ছে...", Toast.LENGTH_SHORT).show()
+            Thread {
+                val ready = RootShell.isRootAvailable(force = true)
+                AppLog.add(this, if (ready) "Root: ready ✓" else "Root: not available")
+                runOnUiThread {
+                    refreshRootStatus()
+                    Toast.makeText(
+                        this,
+                        if (ready) "Root ready ✓" else "Root পাওয়া যায়নি — ফোন রুট করা থাকলে Magisk/KernelSU-তে allow দাও।",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }.start()
+        }
+
+        findViewById<Button>(R.id.btnModeAuto).setOnClickListener { applyNetworkMode(9, "Auto (LTE/3G/2G)") }
+        findViewById<Button>(R.id.btnModeLte).setOnClickListener { applyNetworkMode(11, "LTE only") }
+        findViewById<Button>(R.id.btnMode3g).setOnClickListener { applyNetworkMode(2, "3G only") }
+        findViewById<Button>(R.id.btnMode2g).setOnClickListener { applyNetworkMode(1, "2G only") }
+
         try {
             Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         } catch (e: Throwable) {
@@ -174,6 +199,7 @@ class MainActivity : Activity() {
         }
         refreshSignalViews()
         refreshShizukuStatus()
+        refreshRootStatus()
         refreshStartStopButton()
         refreshPermissionHint()
         handler.post(uiTicker)
@@ -233,6 +259,35 @@ class MainActivity : Activity() {
 
     private fun refreshShizukuStatus() {
         tvShizuku.text = ShizukuShell.statusText()
+    }
+
+    private fun refreshRootStatus() {
+        tvRoot.text = RootShell.statusText()
+        // Kick off a throttled background check if state is unknown/stale-negative.
+        if (RootShell.cachedState() != true && rootCheckRunning.compareAndSet(false, true)) {
+            Thread {
+                try {
+                    RootShell.isRootAvailable()
+                    runOnUiThread { tvRoot.text = RootShell.statusText() }
+                } finally {
+                    rootCheckRunning.set(false)
+                }
+            }.start()
+        }
+    }
+
+    private fun applyNetworkMode(value: Int, label: String) {
+        AppLog.add(this, "Network mode requested: $label")
+        NetworkMode.apply(this, value, label) {
+            runOnUiThread {
+                refreshRootStatus()
+                Toast.makeText(
+                    this,
+                    "এই ফিচারের জন্য Root লাগবে। ফোন রুট করে আবার চেষ্টা করো।",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun refreshStartStopButton() {
