@@ -20,9 +20,32 @@ even though a stronger one is available.
 - Foreground service with a persistent notification showing current dBm
 - Event log with timestamps
 - "Cycle airplane mode now (test)" button
-- No root required
+- **Rooted edition (v1.1.0):** root detection (`su -c id`), root-first
+  airplane cycling, and root-only network mode forcing (see below).
+  Root is optional — without it, the Shizuku path works as before.
 
-## Shizuku (needed for automatic toggling)
+## Root features (v1.1.0)
+
+- **Root status line** in the app: "Root: ready ✓" or "Root: not
+  available". Tap it to re-check (this triggers the Magisk/KernelSU grant
+  prompt).
+- **Airplane cycling priority:** root (`su`) first — via
+  `cmd connectivity airplane-mode enable/disable`, falling back to the
+  settings+broadcast pair — then Shizuku, then a tap-to-toggle
+  notification. The event log records which path and exit codes were used.
+- **Network mode (root)** buttons: Auto (LTE/3G/2G), LTE only, 3G only,
+  2G only. Sets `preferred_network_mode` (and per-SIM variants) via `su`,
+  then cycles airplane mode to apply. Honest trade-offs: 2G/3G-only
+  improves reach in weak areas but kills data speed; LTE-only can drop
+  calls where VoLTE is weak. If root is unavailable, tapping a button just
+  shows a message — nothing breaks.
+- **Band lock is NOT included**, deliberately: MediaTek AT-command band
+  locking is device-specific and risky (wrong commands can leave the modem
+  in a bad state), so it is left out. And as noted above, none of this
+  increases real signal strength — it only controls which network/tower
+  the phone attaches to.
+
+## Shizuku (needed for automatic toggling without root)
 
 Android does not let a normal app toggle airplane mode. This app uses
 [Shizuku](https://shizuku.rikka.app/) to run the shell commands with shell
@@ -56,6 +79,6 @@ airplane mode yourself.
 
 Kotlin + plain Android Views, minSdk 31, targetSdk 35. Built with GitHub
 Actions (Gradle 8.7, AGP 8.5.2, JDK 17); the APK is attached to the
-[v1.0.0 release](../../releases/tag/v1.0.0).
+[v1.1.0 release](../../releases/tag/v1.1.0) (v1.0.0 remains available).
 
 © Yasin Adnan
